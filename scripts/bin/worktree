@@ -206,52 +206,76 @@ gc_worktrees() {
 	done < <(git -C "$repo_root" worktree list --porcelain; echo)
 
 	local -a cand_paths cand_branches cand_reasons cand_delete skipped
-	local i p b reason skip state a in_use
+	local i p b tmpdir max_parallel n kind f4 f5
+	tmpdir=$(mktemp -d)
+	# Each worktree's checks (status, merge-base/cherry, reflog) are independent
+	# git subprocess calls; run them concurrently and collect results in order.
+	max_parallel=8
+	n=0
 	for i in "${!paths[@]}"; do
-		p="${paths[$i]}" b="${branches[$i]}" reason="" skip=""
+		p="${paths[$i]}" b="${branches[$i]}"
 		[[ "$p" == "$repo_root" ]] && continue
 
-		in_use=0
-		while IFS= read -r a; do
-			[[ -n "$a" && ("$a" == "$p" || "$a" == "$p/"*) ]] && in_use=1
-		done <<<"$agent_paths"
+		(
+			local reason="" skip="" state="" in_use=0 a
+			while IFS= read -r a; do
+				[[ -n "$a" && ("$a" == "$p" || "$a" == "$p/"*) ]] && in_use=1
+			done <<<"$agent_paths"
 
-		if [[ -z "$b" ]]; then
-			skip="detached HEAD"
-		elif [[ "$b" == "$default_branch" ]]; then
-			skip="default branch"
-		elif [[ "${flags[$i]}" == *locked* ]]; then
-			skip="locked"
-		elif [[ "${flags[$i]}" == *prunable* ]]; then
-			skip="directory missing (worktree prune)"
-		elif [[ "$here/" == "$p/"* ]]; then
-			skip="current directory"
-		elif [[ "$in_use" -eq 1 ]]; then
-			skip="agent running"
-		elif [[ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]]; then
-			skip="uncommitted changes"
-		else
-			state=$(merge_state "$repo_root" "$base" "$b")
-			if [[ "$state" == "merged" ]] &&
-				[[ "$(git -C "$repo_root" reflog show --format=%H "refs/heads/$b" 2>/dev/null | wc -l)" -le 1 ]]; then
-				# An untouched new branch is trivially an ancestor of base.
-				skip="no commits yet"
-			elif [[ -n "$state" ]]; then
-				reason="$state into $base"
-			elif [[ $'\n'"$gone"$'\n' == *$'\n'"$b"$'\n'* ]]; then
-				reason="upstream deleted, not merged (branch kept)"
-				state=""
+			if [[ -z "$b" ]]; then
+				skip="detached HEAD"
+			elif [[ "$b" == "$default_branch" ]]; then
+				skip="default branch"
+			elif [[ "${flags[$i]}" == *locked* ]]; then
+				skip="locked"
+			elif [[ "${flags[$i]}" == *prunable* ]]; then
+				skip="directory missing (worktree prune)"
+			elif [[ "$here/" == "$p/"* ]]; then
+				skip="current directory"
+			elif [[ "$in_use" -eq 1 ]]; then
+				skip="agent running"
+			elif [[ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]]; then
+				skip="uncommitted changes"
 			else
-				skip="not merged"
+				state=$(merge_state "$repo_root" "$base" "$b")
+				if [[ "$state" == "merged" ]] &&
+					[[ "$(git -C "$repo_root" reflog show --format=%H "refs/heads/$b" 2>/dev/null | wc -l)" -le 1 ]]; then
+					# An untouched new branch is trivially an ancestor of base.
+					skip="no commits yet"
+				elif [[ -n "$state" ]]; then
+					reason="$state into $base"
+				elif [[ $'\n'"$gone"$'\n' == *$'\n'"$b"$'\n'* ]]; then
+					reason="upstream deleted, not merged (branch kept)"
+					state=""
+				else
+					skip="not merged"
+				fi
 			fi
-		fi
 
-		if [[ -n "$reason" ]]; then
-			cand_paths+=("$p") cand_branches+=("$b") cand_reasons+=("$reason") cand_delete+=("$state")
-		else
-			skipped+=("$p"$'\t'"[${b:-detached}]"$'\t'"$skip")
+			if [[ -n "$reason" ]]; then
+				printf 'CAND\t%s\t%s\t%s\t%s\n' "$p" "$b" "$reason" "$state"
+			else
+				printf 'SKIP\t%s\t%s\t%s\t\n' "$p" "${b:-detached}" "$skip"
+			fi
+		) >"$tmpdir/$i" &
+
+		if (( ++n % max_parallel == 0 )); then
+			wait
 		fi
 	done
+	wait
+
+	for i in "${!paths[@]}"; do
+		[[ "${paths[$i]}" == "$repo_root" ]] && continue
+		[[ -f "$tmpdir/$i" ]] || continue
+		IFS=$'\t' read -r kind p b f4 f5 <"$tmpdir/$i"
+		if [[ "$kind" == "CAND" ]]; then
+			cand_paths+=("$p") cand_branches+=("$b") cand_reasons+=("$f4") cand_delete+=("$f5")
+		else
+			skipped+=("$p"$'\t'"[$b]"$'\t'"$f4")
+		fi
+	done
+	rm -rf "$tmpdir"
 
 	local -a rows
 	for i in "${!cand_paths[@]}"; do
