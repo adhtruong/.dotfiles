@@ -1,0 +1,8 @@
+{
+  "blacklist": "[{\"bundleIdentifier\":\"com.McAfee.McAfeeSafariHost\",\"hide\":\"1\",\"ignore\":\"0\"},{\"hide\":\"2\",\"bundleIdentifier\":\"com.apple.finder\",\"ignore\":\"0\"},{\"hide\":\"0\",\"ignore\":\"2\",\"bundleIdentifier\":\"com.microsoft.rdc.macos\"},{\"ignore\":\"2\",\"hide\":\"0\",\"bundleIdentifier\":\"com.teamviewer.TeamViewer\"},{\"bundleIdentifier\":\"org.virtualbox.app.VirtualBoxVM\",\"hide\":\"0\",\"ignore\":\"2\"},{\"hide\":\"0\",\"ignore\":\"2\",\"bundleIdentifier\":\"com.parallels.\"},{\"ignore\":\"2\",\"hide\":\"0\",\"bundleIdentifier\":\"com.citrix.XenAppViewer\"},{\"ignore\":\"2\",\"hide\":\"0\",\"bundleIdentifier\":\"com.citrix.receiver.icaviewer.mac\"},{\"bundleIdentifier\":\"com.nicesoftware.dcvviewer\",\"hide\":\"0\",\"ignore\":\"2\"},{\"hide\":\"0\",\"ignore\":\"2\",\"bundleIdentifier\":\"com.vmware.fusion\"},{\"hide\":\"0\",\"ignore\":\"2\",\"bundleIdentifier\":\"com.apple.ScreenSharing\"},{\"bundleIdentifier\":\"com.utmapp.UTM\",\"hide\":\"0\",\"ignore\":\"2\"}]",
+  "holdShortcut": "\u2318",
+  "holdShortcut2": "\u2318",
+  "holdShortcut3": "\u2303\u2325\u2318",
+  "nextWindowShortcut3": "N",
+  "updatePolicy": "1"
+}

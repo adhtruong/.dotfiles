@@ -18,7 +18,7 @@ Requires `brew`
 ./install
 make all
 ./obsidian/sync.sh import
-./preferences/defaults.sh import
+make prefs
 ```
 
 ## Local Configuration

@@ -32,3 +32,11 @@ karabiner: ## Build Karabiner Elements configuration
 .PHONY: lint
 lint:  ## Run pre-commit hooks on all files
 	prek run -a
+
+.PHONY: prefs
+prefs: ## Apply pinned macOS defaults settings
+	@./preferences/manage-pinned.py apply
+
+.PHONY: verify-prefs
+verify-prefs: ## Check pinned macOS defaults settings match the live state
+	@./preferences/manage-pinned.py verify
