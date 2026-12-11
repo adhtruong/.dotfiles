@@ -123,12 +123,8 @@ FZF_CTRL_R_COMMAND='' FZF_ALT_C_COMMAND='' source <(fzf --zsh)
 # Atuin + fzf integration
 source ${ZSHRC_DIR}/atuin-fzf-integration.zsh
 
-export FZF_DEFAULT_COMMAND='fd --type f --strip-cwd-prefix --hidden --follow --exclude .git'
-export FZF_DEFAULT_OPTS="--height=80% --popup 80% --ansi --border --layout=reverse --margin=1 --padding=1 \
-    --bind 'ctrl-b:preview-page-up' \
-    --bind 'ctrl-d:preview-page-down' \
-    --bind 'ctrl-f:preview-page-down' \
-    --bind 'ctrl-y:execute-silent(readlink -f {} | pbcopy)+abort'"
+# FZF_DEFAULT_OPTS/FZF_DEFAULT_COMMAND live in .zshenv instead -- see the
+# comment there for why.
 
 export FZF_CTRL_T_COMMAND="fd --strip-cwd-prefix --hidden --follow --exclude .git"
 export FZF_CTRL_T_OPTS="\
