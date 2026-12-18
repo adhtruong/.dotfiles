@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!nvim/.config/nvim/lazy-lock.json"]
+    "includes": ["**", "!nvim/.config/nvim/lazy-lock.json", "!obsidian"]
   },
   "formatter": {
     "enabled": true,
