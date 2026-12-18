@@ -1,9 +1,7 @@
 tap "aymanbagabas/tap"
 tap "dwarvesf/tap"
-tap "felixkratz/formulae", "https://github.com/FelixKratz/homebrew-formulae", trusted: true
 tap "j178/tap"
 tap "joshmedeski/sesh"
-tap "nikitabobko/tap"
 tap "rest-sh/tap", "https://github.com/rest-sh/homebrew-tap.git", trusted: true
 brew "act"
 brew "actionlint"
@@ -62,9 +60,7 @@ brew "yq"
 brew "zoxide"
 brew "zsh"
 brew "aymanbagabas/tap/drift", trusted: true
-brew "felixkratz/formulae/borders"
 brew "rest-sh/tap/restish", trusted: true
-cask "nikitabobko/tap/aerospace"
 cask "alt-tab"
 cask "claude"
 cask "claude-code"
@@ -75,7 +71,6 @@ cask "grok-build-app"
 cask "hammerspoon"
 cask "karabiner-elements"
 cask "keycastr"
-cask "kitty"
 cask "notunes"
 cask "obsidian"
 cask "pomatez"
