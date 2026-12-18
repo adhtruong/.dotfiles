@@ -42,11 +42,41 @@ bindkey -M vicmd 'y' vi-yank-to-clipboard
 bindkey -M vicmd 'p' vi-paste-from-clipboard
 bindkey -M viins '^V' vi-paste-from-clipboard
 
-# Edit command line in nvim with tmux popup
+# The builtin clear-screen widget (bound to ^L everywhere by default) erases
+# the display, which tmux scrolls into pane history but Rex drops outright --
+# confirmed live, `l (which sends a raw ^L into the shell, see init.lua)
+# wiped scrollback instead of just scrolling the prompt to the top. Rex's own
+# native clear action (com.superlogical.terminal.clear) is no better here --
+# it wipes scrollback unconditionally by design, no flag to keep it. Printing
+# blank lines instead only ever scrolls; it can't erase history on any
+# terminal, so this is the only way to get tmux's behavior under Rex.
+#
+# Scrolling a full screen of blank lines leaves the cursor pinned on the
+# bottom row -- once you're there, a linefeed scrolls instead of moving the
+# cursor down -- so without the explicit cursor-home, reset-prompt draws the
+# new prompt at the bottom instead of the top. CUP (cursor position) is a
+# pure move, not an erase, so it's as safe as the blank lines themselves.
+rex-safe-clear-screen() {
+	local lines=${LINES:-$(tput lines 2>/dev/null)}
+	local i
+	for ((i = 0; i < lines; i++)); do
+		print
+	done
+	print -n '\e[H'
+	zle reset-prompt
+}
+zle -N clear-screen rex-safe-clear-screen
+
+# Edit command line in nvim, in a popup pane (Rex) or tmux popup, whichever
+# this shell is running under.
 edit-command-line-popup() {
 	local tmpfile=$(mktemp)
 	print -rn -- "$BUFFER" > "$tmpfile"
-	tmux popup -E -w 90% -h 90% "nvim '+normal! G$' '$tmpfile'"
+	if [[ -n "$REX_SESSION" ]]; then
+		rex do edit_command_line file="$tmpfile"
+	else
+		tmux popup -E -w 90% -h 90% "nvim '+normal! G$' '$tmpfile'"
+	fi
 	if [[ -f "$tmpfile" ]]; then
 		BUFFER=$(cat "$tmpfile")
 		CURSOR=${#BUFFER}
@@ -81,7 +111,21 @@ unsetopt BEEP
 alias vim=nvim
 alias gitroot='cd $(git rev-parse --show-toplevel)'
 alias tmuxroot='cd $(tmux display-message -p -F "#{session_path}")'
-alias root='cd $(tmux display-message -p -F "#{session_path}")'
+# Was the same as tmuxroot, but that depends on tmux's session_path, which a
+# bare Rex pane has no equivalent of at all. git's own repo root works the
+# same way under both, and matches what this was actually used for anyway.
+# unalias first: a shell that sourced the old alias-based version can't
+# redefine it as a function otherwise (zsh expands the stale alias while
+# parsing "root() {", which breaks the syntax).
+unalias root 2>/dev/null
+root() {
+	local dir
+	if dir=$(git rev-parse --show-toplevel 2>/dev/null); then
+		cd "$dir"
+	else
+		cd "$(tmux display-message -p -F "#{session_path}")"
+	fi
+}
 
 alias l='ls -lah'
 alias la='ls -lAh'
@@ -119,6 +163,13 @@ alias cursor='env -u TMUX -u VIRTUAL_ENV cursor'
 # Disable ctrl+r (handled by Atuin), disable alt+c (not used)
 # shellcheck source=/dev/null
 FZF_CTRL_R_COMMAND='' FZF_ALT_C_COMMAND='' source <(fzf --zsh)
+
+# Rex sends ctrl+i as a disambiguated CSI-u sequence (ESC[105;5u) rather than
+# the legacy byte Tab also uses, so the ^I binding above never matches it
+# there and it falls through to zle's "unbound sequence" handling instead.
+# Plain Tab is unaffected -- it has no ctrl held, so no disambiguation
+# applies, and it still sends the legacy byte.
+bindkey '^[[105;5u' fzf-completion
 
 # Atuin + fzf integration
 source ${ZSHRC_DIR}/atuin-fzf-integration.zsh
@@ -158,7 +209,7 @@ _fzf_compgen_dir() {
 export _ZO_RESOLVE_SYMLINKS=1
 zsh-defer eval "$(zoxide init zsh --cmd cd)"
 
-if [[ $- =~ i ]] && [[ -z "$TMUX" ]]; then
+if [[ $- =~ i ]] && [[ -z "$TMUX" ]] && [[ -z "$REX_BLOCK" ]]; then
 	session_name="default"
 	if [[ "$PWD" != "$HOME" ]]; then
 		session_name=$(basename "$PWD")

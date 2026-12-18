@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Rex-native trigger for tmux-pick: exports the ORIGINATING pane (SESSION
+# BLOCK, the block the `>u keypress came from, not this popup's own pane)
+# so tmux-pick's own backend layer (tmux_pick/multiplexer.py) captures and
+# acts on that pane instead of this popup's. No capture/cwd lookup here --
+# multiplexer.py does that itself now.
+set -euo pipefail
+
+usage() {
+	echo "Usage: rex-pick SESSION BLOCK" >&2
+}
+
+main() {
+	local sid="${1:-}" bid="${2:-}"
+	[[ -z "$sid" || -z "$bid" ]] && { usage; exit 1; }
+
+	local pick
+	if [[ -x "$HOME/Code/tmux-pick/tmux-pick" ]]; then
+		pick="$HOME/Code/tmux-pick/tmux-pick"
+	elif [[ -x "$HOME/.tmux/plugins/tmux-pick/tmux-pick" ]]; then
+		pick="$HOME/.tmux/plugins/tmux-pick/tmux-pick"
+	else
+		echo "Error: tmux-pick not found" >&2
+		exit 1
+	fi
+
+	REX_ORIGIN_SESSION="$sid" REX_ORIGIN_BLOCK="$bid" "$pick"
+}
+
+main "$@"
