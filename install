@@ -1,53 +1,45 @@
 #!/usr/bin/env zsh
+# Generate zsh completions Homebrew doesn't ship (it covers uv, uvx, sesh, mise).
 
 set -euo pipefail
 
 ZSH_COMPLETIONS="$HOME/.zfunc"
 mkdir -p "$ZSH_COMPLETIONS"
+generated=() skipped=() failed=()
 
-# Function to generate completion if tool exists
+# Function to generate completion if tool exists (a failure keeps the old one)
 generate_if_exists() {
 	local tool=$1
-	local command=$2
+	shift
 	local output="$ZSH_COMPLETIONS/_${tool}"
+	local error
 
-	if command -v $tool &>/dev/null; then
-		echo "✓ Generating completion for $tool..."
-		eval "$command" >"$output" 2>/dev/null && echo "  → $output" || echo "  ✗ Failed to generate"
+	if ! command -v $tool &>/dev/null; then
+		printf '  ⊘ %-8s not installed\n' $tool
+		skipped+=($tool)
+	elif error=$("$@" 2>&1 >"$output.tmp"); then
+		mv "$output.tmp" "$output"
+		printf '  ✓ %s\n' $tool
+		generated+=($tool)
 	else
-		echo "⊘ Skipping $tool (not installed)"
+		rm -f "$output.tmp"
+		printf '  ✗ %-8s %s\n' $tool "${${(f)error}[1]:-failed}"
+		failed+=($tool)
 	fi
 }
 
-# Function to download completion from URL
-download_if_exists() {
-	local tool=$1
-	local url=$2
-	local output="$ZSH_COMPLETIONS/_${tool}"
+echo "zsh completions → ${ZSH_COMPLETIONS/#$HOME/~}"
 
-	if command -v $tool &>/dev/null; then
-		echo "✓ Downloading completion for $tool..."
-		curl -fsSL "$url" -o "$output" 2>/dev/null && echo "  → $output" || echo "  ✗ Failed to download"
-	else
-		echo "⊘ Skipping $tool (not installed)"
-	fi
-}
+generate_if_exists ruff ruff generate-shell-completion zsh
+generate_if_exists prek env COMPLETE=zsh prek completion
+generate_if_exists rustup rustup completions zsh
+generate_if_exists cargo rustup completions zsh cargo
+generate_if_exists docker docker completion zsh
 
-echo "Generating shell completions in $ZSH_COMPLETIONS"
-echo
+# Homebrew ships these now; also clear old leftovers.
+rm -f "$ZSH_COMPLETIONS"/_{uv,uvx,sesh,mise,worktree} "$ZSH_COMPLETIONS"/*.bak(N)
 
-generate_if_exists "uv" "uv generate-shell-completion zsh"
-generate_if_exists "uvx" "uvx --generate-shell-completion zsh"
-generate_if_exists "ruff" "uvx ruff generate-shell-completion zsh"
-generate_if_exists "sesh" "sesh completion zsh"
-generate_if_exists "prek" "COMPLETE=zsh prek completion"
-generate_if_exists "rustup" "rustup completions zsh"
-generate_if_exists "cargo" "rustup completions zsh cargo"
-generate_if_exists "mise" "mise completion zsh"
-download_if_exists "docker" "https://raw.githubusercontent.com/docker/cli/master/contrib/completion/zsh/_docker"
+# Clear compinit's cache so the next shell picks up changes.
+rm -f "${ZSH_COMPDUMP:-${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump}"{,.zwc} "$HOME"/.zcompdump(N)
 
-echo
-echo "Rebuilding completion cache..."
-autoload -Uz compinit && compinit
-
-echo "Done! Restart your shell or run 'exec zsh' to load new completions."
+echo "${#generated} generated, ${#skipped} skipped, ${#failed} failed. Run 'exec zsh' to load them."
