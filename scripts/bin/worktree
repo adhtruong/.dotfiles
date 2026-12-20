@@ -572,7 +572,25 @@ switch_worktree() {
 }
 
 interactive_mode() {
+	# tmux's `-E`/Rex's exit.on_completion close this popup the instant this
+	# function returns, with no visible message -- show one on any
+	# unexpected error instead of failing silently.
+	#
+	# Scoped to this function, not the whole script: worktree is also a
+	# plain CLI tool and used in pipelines (`worktree list | xargs ...`),
+	# where pausing on a keypress that may never come would be its own bug.
+	trap '
+		status=$?
+		echo "error: ${0##*/}: line $LINENO: exit $status"
+		read -r -p "Press enter to close..." _ || true
+		exit "$status"
+	' ERR
+
 	if ! check_git_repo; then
+		# Unlike require_git_repo (used by the CLI subcommands), a bare
+		# `return 1` here would close the popup with no visible feedback.
+		echo "Error: Not a git repository"
+		read -r -p "Press enter to close..." _ || true
 		return 1
 	fi
 
@@ -582,7 +600,11 @@ interactive_mode() {
 	default_branch=$(get_default_branch "$repo_root")
 
 	local selected
+	# Plain fzf -- bound via `display-popup` in tmux.conf and Rex's own
+	# popup() in rex/.config/rex/init.lua. --height=100% --margin=0: see
+	# scripts/bin/tmux-session-switcher's header comment.
 	selected=$(worktree list-status | fzf \
+		--height=100% --margin=0 \
 		--ansi \
 		--delimiter $'\t' \
 		--border-label '🌴 Worktrees ' \

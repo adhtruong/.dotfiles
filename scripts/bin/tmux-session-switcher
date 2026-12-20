@@ -2,8 +2,33 @@
 
 set -euo pipefail
 
-sesh connect "$(
+# tmux's `-E`/Rex's exit.on_completion close this popup the instant the
+# script exits, with no visible message -- show one on any unexpected error
+# instead of failing silently. Plain bash only (no 4.x+ features): this
+# machine's /usr/bin/env bash is macOS's 3.2.
+trap '
+	status=$?
+	echo "error: ${0##*/}: line $LINENO: exit $status"
+	read -r -p "Press enter to close..." _ || true
+	exit "$status"
+' ERR
+
+# Plain fzf -- bound via `display-popup` in tmux.conf and Rex's own popup()
+# in rex/.config/rex/init.lua, both of which hand this script a real pty up
+# front.
+#
+# --height=100% --margin=0 override FZF_DEFAULT_OPTS's own --height=80%
+# --margin=1 (zsh/.zshenv), which is right for fzf run inline in a normal
+# pane but would otherwise shrink again inside this already-sized popup,
+# leaving a gap. --border/--padding are kept since those draw the labeled
+# frame, not the gap.
+#
+# ctrl-w uses --expect, not become(worktree), to hand off to worktree.
+# The `&& status=0 || status=$?` dance keeps the exact fzf exit code under
+# `set -e`: a plain `if ! result=$(...)` would collapse it to 1.
+result=$(
 	sesh list --icons -d | fzf \
+		--height=100% --margin=0 \
 		--ansi \
 		--no-sort --border-label ' sesh ' --prompt '⚡  ' \
 		--header '^a all ^t tmux ^x zoxide ^d kill ^f find ^w worktrees' \
@@ -14,6 +39,23 @@ sesh connect "$(
 		--bind 'ctrl-t:change-prompt(🪟  )+reload(sesh list -t --icons)' \
 		--bind 'ctrl-x:change-prompt(📁  )+reload(sesh list -z --icons)' \
 		--bind 'ctrl-f:change-prompt(🔎  )+reload(fd -H -d 2 -t d -E .Trash . ~)' \
-		--bind 'ctrl-w:become(worktree)' \
-		--bind 'ctrl-d:execute(sesh kill {2..})+change-prompt(⚡  )+reload(sesh list --icons -d)'
-)"
+		--bind 'ctrl-d:execute(sesh kill {2..})+change-prompt(⚡  )+reload(sesh list --icons -d)' \
+		--expect=ctrl-w
+) && status=0 || status=$?
+if [[ $status -ne 0 ]]; then
+	# 130: Esc/ctrl-c -- the user closed the picker, not an error.
+	# 1: Enter with no match (e.g. filtered the list to nothing) -- also not
+	# an error, same as fzf's own default behavior before --expect existed.
+	[[ $status -eq 130 || $status -eq 1 ]] && exit 0
+	echo "tmux-session-switcher: sesh list | fzf failed (exit $status)" >&2
+	exit "$status"
+fi
+
+key=$(printf '%s\n' "$result" | head -1)
+selection=$(printf '%s\n' "$result" | tail -n +2)
+
+if [[ "$key" == "ctrl-w" ]]; then
+	exec worktree
+fi
+
+exec sesh connect "$selection"

@@ -61,72 +61,83 @@ rex.bind("repeat/m", "pane.zoom")
 -- before tmux (nested inside the block) ever sees it, so these must be
 -- Rex actions, not tmux bindings, to fire at all.
 
+local function foreground_cwd()
+	local proc = rex.block.call("com.superlogical.terminal", "process", {})
+	return proc and proc.foreground and proc.foreground.cwd or nil
+end
+
+-- Block IDs of blocks popup() created, so vim_nav (below) can tell "I'm in a
+-- modal popup" directly instead of guessing from the foreground process name
+-- (which matches any bash pane, not just a popup one). Never cleaned up, but
+-- negligible -- a few bytes per popup for the server's lifetime -- and
+-- `` `>r `` config reloads clear it anyway by re-running this whole file.
+local popup_blocks = {}
+
 local function popup(command, opts)
 	opts = opts or {}
-	rex.session.new_layer{
+	local layer = rex.session.new_layer{
 		bounds = opts.bounds or { 0.05, 0.05, 0.9, 0.9 },
 		focus = true,
 		layout = rex.layout.block{
 			flavor = "com.superlogical.terminal.shell",
 			options = {
 				command = command,
-				cwd = opts.cwd,
+				-- Defaults to the foreground pane's directory rather than
+				-- requiring every call site to pass it. Pass opts.cwd
+				-- explicitly only to override this, not to restate it.
+				cwd = opts.cwd or foreground_cwd(),
 				exit = { on_completion = true },
 			},
 		},
 	}
+	if layer and layer.block_ids then
+		for _, block_id in ipairs(layer.block_ids) do
+			popup_blocks[block_id] = true
+		end
+	end
 end
 
-local function foreground_cwd()
-	local proc = rex.block.call("com.superlogical.terminal", "process", {})
-	return proc and proc.foreground and proc.foreground.cwd or nil
-end
-
--- ~/.tmux.conf:80 `bind-key "f" run-shell "tmux-session-switcher"`
+-- ~/.tmux.conf:80 `bind-key "f" display-popup -B -E -w 80% -h 80% "tmux-session-switcher"`
 -- sesh >=2.35 detects Rex vs tmux from the calling shell's own context, so
--- the original unmodified script now works under both -- confirmed live
--- (shows Rex sessions correctly, sesh connect/kill both work). The
--- rex-session-switcher reimplementation this replaced is no longer needed.
+-- the original unmodified script works under both.
+--
+-- bounds matches tmux.conf's -w 80% -h 80% explicitly, since popup()'s own
+-- default (90%, for lazygit_popup below) would otherwise look different here
+-- than in tmux.
 rex.action{
 	name = "session_switcher",
 	title = "Switch Session",
 	run = function(ctx, args)
-		popup({ "tmux-session-switcher" })
+		popup({ "tmux-session-switcher" }, { bounds = { 0.1, 0.1, 0.8, 0.8 } })
 	end,
 }
 rex.bind("`>f", "session_switcher")
 
 -- pane.go_to ("Go to Anything"): native, searches sessions/blocks/tabs/
--- agents in one list. Navigation only, no create-new (confirmed by hand) --
--- session_switcher above still covers that (zoxide dirs + preview + kill),
--- so this is additive, not a replacement. Gated behind the
--- new_quick_switcher experimental setting, enabled separately.
+-- agents in one list. Navigation only, no create-new -- session_switcher
+-- above still covers that (zoxide dirs + preview + kill), so this is
+-- additive, not a replacement. Gated behind the new_quick_switcher
+-- experimental setting, enabled separately.
 rex.bind("`>a", "pane.go_to")
 
--- ~/.tmux.conf:81 `bind-key "d" run-shell "TMUX_PANE=#{pane_id} agent-view"`
+-- ~/.tmux.conf:81 `bind-key "d" display-popup -B -E -w 80% -h 80% "TMUX_PANE=#{pane_id} agent-view"`
+-- bounds matches tmux.conf's -w 80% -h 80%: see session_switcher above.
 rex.action{
 	name = "agent_view",
 	title = "Agent View",
 	run = function(ctx, args)
-		popup({ "agent-view" })
+		popup({ "agent-view" }, { bounds = { 0.1, 0.1, 0.8, 0.8 } })
 	end,
 }
 rex.bind("`>d", "agent_view")
 
 -- ~/.tmux.conf:82 `bind -N "last-session (via sesh)" o run-shell "sesh last || tmux display-message 'No last session'"`
--- sesh's own documented pattern (plain rex.exec + SESH_REX_CLIENT) failed on
--- three separate real keypresses. A floating popup worked but flashed
--- visibly. session.new_block creates a real PTY-backed block that's never
--- placed in any window -- confirmed live (switch history A->B->A, then
--- this exact call) that it still runs and still correctly calls
--- session.select, with no floating popup window ever appearing. Rex still
--- shows its own small "Go to Session" pill on a successful switch regardless
--- of this -- that's generic session-focus feedback from Rex itself (the
--- same pill appears on reconnect too), not something this hidden block
--- controls either way, so there was never a version of this without it.
--- Trade-off: on failure ("no last session"), nothing visible happens either
--- -- a hidden block has no way to show a message without defeating the
--- point of avoiding the popup flash.
+-- sesh's own documented pattern (plain rex.exec + SESH_REX_CLIENT) failed.
+-- A floating popup worked but flashed visibly. session.new_block creates a
+-- real PTY-backed block that's never placed in any window, so it runs
+-- `sesh last` and switches sessions with no popup ever appearing. Trade-off:
+-- on failure ("no last session"), nothing visible happens either -- a
+-- hidden block can't show a message without defeating the point.
 rex.action{
 	name = "sesh_last",
 	title = "Last Session (sesh)",
@@ -142,12 +153,13 @@ rex.action{
 }
 rex.bind("`>o", "sesh_last")
 
--- ~/.tmux.conf:47 `bind W run-shell "worktree"`
+-- ~/.tmux.conf:47 `bind W display-popup -B -E -w 80% -h 80% "worktree"`
+-- bounds matches tmux.conf's -w 80% -h 80%: see session_switcher above.
 rex.action{
 	name = "worktree_popup",
 	title = "Worktree",
 	run = function(ctx, args)
-		popup({ "worktree" }, { cwd = foreground_cwd() })
+		popup({ "worktree" }, { bounds = { 0.1, 0.1, 0.8, 0.8 } })
 	end,
 }
 rex.bind("`>shift+w", "worktree_popup")
@@ -177,6 +189,16 @@ rex.bind("`>g", "lazygit_popup")
 -- tmux involved any more, so no fallback to a tmux pane move from inside vim.
 local function vim_nav(direction)
 	return function(ctx, ev)
+		-- Inside any popup() block, always pass the key through -- there's
+		-- no sibling pane to navigate to from a modal popup anyway, and
+		-- whatever's running inside (fzf, lazygit, ...) binds ctrl-h/j/k/l
+		-- itself. Checked via popup_blocks, not rex.block.call's "process"
+		-- method: that only ever reports the pty's top-level process (e.g.
+		-- "bash"), never fzf running deep inside a command-substitution
+		-- pipe, so matching by foreground process name doesn't work here.
+		if popup_blocks[ctx.block_id] then
+			return false
+		end
 		local proc = rex.block.call("com.superlogical.terminal", "process", {})
 		local name = proc and proc.foreground and proc.foreground.name or ""
 		if name == "vim" or name == "nvim" then

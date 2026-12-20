@@ -7,14 +7,19 @@ function run(argv) {
 
     const searchTerms = argv.map(term => term.toLowerCase());
 
-    // Close Raycast if it's open
-    const systemEvents = Application('System Events');
-    const raycastProcesses = systemEvents.processes.whose({ name: 'Raycast' });
-    if (raycastProcesses.length > 0) {
-        const raycast = raycastProcesses[0];
-        if (raycast.windows.length > 0) {
-            systemEvents.keyCode(53); // Escape key
+    // Close Raycast if it's open. Best effort: this needs Accessibility access,
+    // and being denied it shouldn't stop the link from opening.
+    try {
+        const systemEvents = Application('System Events');
+        const raycastProcesses = systemEvents.processes.whose({ name: 'Raycast' });
+        if (raycastProcesses.length > 0) {
+            const raycast = raycastProcesses[0];
+            if (raycast.windows.length > 0) {
+                systemEvents.keyCode(53); // Escape key
+            }
         }
+    } catch (error) {
+        console.log(`Couldn't close Raycast: ${error.message}`);
     }
 
     const chrome = Application('Google Chrome');
