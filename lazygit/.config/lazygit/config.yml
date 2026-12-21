@@ -1,17 +1,17 @@
-notARepository: 'quit'
+notARepository: "quit"
 os:
-  editPreset: 'nvim'
+  editPreset: "nvim"
 
 promptToReturnFromSubprocess: false
 quitOnTopLevelReturn: true
 
 customCommands:
-  - key: '<c-g>'
-    command: 'gh dash'
-    context: 'global'
-    description: 'GitHub Dashboard'
+  - key: "<c-g>"
+    command: "gh dash"
+    context: "global"
+    description: "GitHub Dashboard"
     output: terminal
-  - key: '@'
-    command: 'gh pr view --web'
-    context: 'localBranches'
-    description: 'View PR'
+  - key: "@"
+    command: "gh pr view --web"
+    context: "localBranches"
+    description: "View PR"

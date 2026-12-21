@@ -16,7 +16,7 @@ repos:
       - id: detect-private-key
       - id: check-merge-conflict
   - repo: https://github.com/adhtruong/mirrors-typos
-    rev: v1.45.0
+    rev: v1.53.0
     hooks:
       - id: typos
         exclude: ^obsidian/
@@ -25,17 +25,17 @@ repos:
         stages: [commit-msg]
         args: []
   - repo: https://github.com/tombi-toml/tombi-pre-commit
-    rev: v0.9.23
+    rev: v1.12.1
     hooks:
       - id: tombi-format
       - id: tombi-lint
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.13.0-1
+    rev: v3.15.0-1
     hooks:
       - id: shfmt
         args: ["-i", "0"]
   - repo: https://github.com/biomejs/pre-commit
-    rev: v2.4.10
+    rev: v2.6.11
     hooks:
       - id: biome-check
         exclude: ^obsidian/
