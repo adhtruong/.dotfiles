@@ -1,11 +1,4 @@
-import {
-  ifApp,
-  map,
-  rule,
-  to$,
-  withCondition,
-  writeToProfile,
-} from "karabiner.ts";
+import { ifApp, map, rule, withCondition, writeToProfile } from "karabiner.ts";
 import {
   createLayer,
   doubleTap,
@@ -19,7 +12,7 @@ import { createVimLayer } from "./vim-layer";
 const applicationManipulators = [
   map("h").to(toFocusApp("Obsidian")),
   map("j").to(toFocusApp("Google Chrome")),
-  map("k").to(toFocusApp("Ghostty")),
+  doubleTap("k").to(toFocusApp("Rex")).singleTap(toFocusApp("Ghostty")),
   doubleTap("l")
     .to(toFocusApp("Cursor"))
     .singleTap(toFocusApp("Visual Studio Code")),
@@ -57,13 +50,7 @@ const applicationManipulators = [
   ),
   mapToLink("'", "https://claude.ai"),
 
-  doubleTap("p")
-    .to(
-      to$("open raycast://extensions/degouville/cursor-recent-projects/index")
-    )
-    .singleTap(
-      to$("open raycast://extensions/thomas/visual-studio-code/index")
-    ),
+  map("p").to$("open -g raycast://extensions/joshmedeski/sesh/cmd-connect"),
 ];
 
 const finderLayer = [

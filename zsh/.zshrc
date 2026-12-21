@@ -72,7 +72,7 @@ zle -N clear-screen rex-safe-clear-screen
 edit-command-line-popup() {
 	local tmpfile=$(mktemp)
 	print -rn -- "$BUFFER" > "$tmpfile"
-	if [[ -n "$REX_SESSION" ]]; then
+	if [[ -n "$REX_BLOCK" ]]; then
 		rex do edit_command_line file="$tmpfile"
 	else
 		tmux popup -E -w 90% -h 90% "nvim '+normal! G$' '$tmpfile'"
