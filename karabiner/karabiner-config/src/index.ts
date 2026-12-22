@@ -6,6 +6,8 @@ import {
   mapToLink,
   rectangle,
   toFocusApp,
+  toFocusMonitor,
+  toFocusWindow,
 } from "./utils";
 import { createVimLayer } from "./vim-layer";
 
@@ -145,12 +147,12 @@ const rules = [
   createLayer("f").manipulators(finderLayer),
 
   createLayer("w").manipulators([
-    map("h").to$("open -g hammerspoon://focusLeft"),
-    map("j").to$("open -g hammerspoon://focusDown"),
-    map("k").to$("open -g hammerspoon://focusUp"),
-    map("l").to$("open -g hammerspoon://focusRight"),
-    map("n").to$("open -g hammerspoon://focusNextMonitor"),
-    map("p").to$("open -g hammerspoon://focusPreviousMonitor"),
+    map("h").to(toFocusWindow("left")),
+    map("j").to(toFocusWindow("down")),
+    map("k").to(toFocusWindow("up")),
+    map("l").to(toFocusWindow("right")),
+    map("n").to(toFocusMonitor("next")),
+    map("p").to(toFocusMonitor("previous")),
   ]),
 
   rule(

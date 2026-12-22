@@ -1,156 +1,96 @@
-local M = {}
+-- Hammerspoon's direction methods, keyed by the names Karabiner uses.
+-- (Methods live on window/screen objects, not the module tables.)
+local directions = {
+	left = {
+		windowsToward = function(win, ...) return win:windowsToWest(...) end,
+		screenToward = function(screen) return screen:toWest() end,
+		isToward = function(point, origin) return point.x < origin.x - 1 end,
+	},
+	right = {
+		windowsToward = function(win, ...) return win:windowsToEast(...) end,
+		screenToward = function(screen) return screen:toEast() end,
+		isToward = function(point, origin) return point.x > origin.x + 1 end,
+	},
+	up = {
+		windowsToward = function(win, ...) return win:windowsToNorth(...) end,
+		screenToward = function(screen) return screen:toNorth() end,
+		isToward = function(point, origin) return point.y < origin.y - 1 end,
+	},
+	down = {
+		windowsToward = function(win, ...) return win:windowsToSouth(...) end,
+		screenToward = function(screen) return screen:toSouth() end,
+		isToward = function(point, origin) return point.y > origin.y + 1 end,
+	},
+}
 
--- Helper function to focus on visible windows in a given direction
-local function focusVisibleWindow(direction)
+local function focusAndWarp(w)
+	w:focus()
+	hs.mouse.absolutePosition(w:frame().center)
+end
+
+-- Standard windows, front to back, whose centre lies on `screen`
+-- (orderedWindows already returns only visible windows).
+local function windowsOn(screen, exclude)
+	local bounds = screen:fullFrame()
+	local out = {}
+	for _, w in ipairs(hs.window.orderedWindows()) do
+		if w ~= exclude and w:isStandard() and w:frame().center:inside(bounds) then
+			table.insert(out, w)
+		end
+	end
+	return out
+end
+
+-- Focus the nearest window in `direction` ("left" | "right" | "up" | "down"):
+--   1. Hammerspoon's directional search over uncovered windows (best for tiled layouts)
+--   2. otherwise the most recently used window, covered or not, whose centre is on
+--      that side (e.g. from a maximised window, h reaches a left-half window behind it)
+--   3. otherwise the frontmost window on the adjacent screen in that direction
+function focusWindow(direction)
+	local d = directions[direction]
 	local win = hs.window.focusedWindow()
 	if not win then
+		local front = windowsOn(hs.screen.mainScreen())[1]
+		if front then
+			focusAndWarp(front)
+		end
 		return
 	end
 
 	local screen = win:screen()
+	local others = windowsOn(screen, win)
 
-	-- Get windows ordered by z-index (front to back)
-	local orderedWindows = hs.window.orderedWindows()
+	-- The focused window goes first: the search uses its z-position to skip
+	-- windows hidden behind it.
+	local target = d.windowsToward(win, { win, table.unpack(others) }, true, true)[1]
 
-	-- Filter to visible, standard windows on current screen
-	local candidateWindows = {}
-	for _, w in ipairs(orderedWindows) do
-		if w:screen() == screen and w:isStandard() and w:isVisible() then
-			table.insert(candidateWindows, w)
+	if not target then
+		local origin = win:frame().center
+		for _, w in ipairs(others) do
+			if d.isToward(w:frame().center, origin) then
+				target = w
+				break
+			end
 		end
 	end
 
-	-- Use windowsToWest/East/North/South with pre-filtered candidates
-	-- Parameters: candidateWindows, frontmost (prioritize unoccluded), strict (angle filtering)
-	local candidates
-	if direction == "west" then
-		candidates = win:windowsToWest(candidateWindows, true, true)
-	elseif direction == "east" then
-		candidates = win:windowsToEast(candidateWindows, true, true)
-	elseif direction == "north" then
-		candidates = win:windowsToNorth(candidateWindows, true, true)
-	elseif direction == "south" then
-		candidates = win:windowsToSouth(candidateWindows, true, true)
+	if not target then
+		local nextScreen = d.screenToward(screen)
+		target = nextScreen and windowsOn(nextScreen)[1]
 	end
 
-	-- Take the first candidate (closest by distance, filtered by z-order)
-	local targetWindow = candidates and candidates[1] or nil
-
-	if targetWindow then
-		targetWindow:focus()
-		-- Move mouse to center of the focused window
-		local frame = targetWindow:frame()
-		local center = hs.geometry.point(frame.x + frame.w / 2, frame.y + frame.h / 2)
-		hs.mouse.absolutePosition(center)
+	if target then
+		focusAndWarp(target)
 	end
 end
 
--- Focus on next monitor
-local function focusNextMonitor()
+-- Focus the frontmost window on the next or previous screen ("next" | "previous")
+function focusMonitor(which)
 	local win = hs.window.focusedWindow()
-	if not win then
-		return
-	end
-
-	local screen = win:screen()
-	local nextScreen = screen:next()
-
-	-- Get the first visible, standard window on the next screen
-	local orderedWindows = hs.window.orderedWindows()
-	for _, w in ipairs(orderedWindows) do
-		if w:screen() == nextScreen and w:isStandard() and w:isVisible() then
-			w:focus()
-			-- Move mouse to center of the focused window
-			local frame = w:frame()
-			local center = hs.geometry.point(frame.x + frame.w / 2, frame.y + frame.h / 2)
-			hs.mouse.absolutePosition(center)
-			return
-		end
+	local screen = win and win:screen() or hs.screen.mainScreen()
+	local target = which == "next" and screen:next() or screen:previous()
+	local front = windowsOn(target)[1]
+	if front then
+		focusAndWarp(front)
 	end
 end
-
--- Focus on previous monitor
-local function focusPreviousMonitor()
-	local win = hs.window.focusedWindow()
-	if not win then
-		return
-	end
-
-	local screen = win:screen()
-	local prevScreen = screen:previous()
-
-	-- Get the first visible, standard window on the previous screen
-	local orderedWindows = hs.window.orderedWindows()
-	for _, w in ipairs(orderedWindows) do
-		if w:screen() == prevScreen and w:isStandard() and w:isVisible() then
-			w:focus()
-			-- Move mouse to center of the focused window
-			local frame = w:frame()
-			local center = hs.geometry.point(frame.x + frame.w / 2, frame.y + frame.h / 2)
-			hs.mouse.absolutePosition(center)
-			return
-		end
-	end
-end
-
--- Bind hotkeys
-function M.bindKeys()
-	-- Focus window to the left
-	hs.hotkey.bind({ "alt" }, "H", function()
-		focusVisibleWindow("west")
-	end)
-
-	-- Focus window to the right
-	hs.hotkey.bind({ "alt" }, "L", function()
-		focusVisibleWindow("east")
-	end)
-
-	-- Focus window up
-	hs.hotkey.bind({ "alt" }, "K", function()
-		focusVisibleWindow("north")
-	end)
-
-	-- Focus window down
-	hs.hotkey.bind({ "alt" }, "J", function()
-		focusVisibleWindow("south")
-	end)
-
-	-- Focus next monitor
-	hs.hotkey.bind({ "alt" }, "N", function()
-		focusNextMonitor()
-	end)
-
-	-- Focus previous monitor
-	hs.hotkey.bind({ "alt" }, "P", function()
-		focusPreviousMonitor()
-	end)
-end
-
--- Bind URL events for external triggering (e.g., from Karabiner)
-function M.bindUrlEvents()
-	hs.urlevent.bind("focusLeft", function(eventName, params)
-		focusVisibleWindow("west")
-	end)
-
-	hs.urlevent.bind("focusRight", function(eventName, params)
-		focusVisibleWindow("east")
-	end)
-
-	hs.urlevent.bind("focusUp", function(eventName, params)
-		focusVisibleWindow("north")
-	end)
-
-	hs.urlevent.bind("focusDown", function(eventName, params)
-		focusVisibleWindow("south")
-	end)
-
-	hs.urlevent.bind("focusNextMonitor", function(eventName, params)
-		focusNextMonitor()
-	end)
-
-	hs.urlevent.bind("focusPreviousMonitor", function(eventName, params)
-		focusPreviousMonitor()
-	end)
-end
-
-return M

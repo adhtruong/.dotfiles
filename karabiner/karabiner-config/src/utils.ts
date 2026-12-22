@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   type FromKeyParam,
   ifVar,
@@ -12,8 +13,39 @@ function toLink(link: string, alias = "") {
   return to$(`~/bin/find-or-open-tab ${link} ${alias}`);
 }
 
+// Run Lua in Hammerspoon over IPC (~10ms; `open hammerspoon://` is ~50ms).
+// Lua must not contain single quotes.
+function toHammerspoon(lua: string) {
+  return to$(`/opt/homebrew/bin/hs -c '${lua}'`);
+}
+
+// App name → bundle ID, resolved at build time. Bundle IDs are what end up in
+// karabiner.json: stable across renames ("Visual Studio Code" runs as "Code")
+// and a fast lookup in Hammerspoon. Falls back to the name if not installed.
+function bundleId(appName: string) {
+  try {
+    return execFileSync("osascript", ["-e", `id of app "${appName}"`], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    console.warn(`⚠ ${appName} is not installed; using its name`);
+    return appName;
+  }
+}
+
 export function toFocusApp(appName: string) {
-  return to$(`~/bin/focus-app-last-window '${appName}'`);
+  return toHammerspoon(`focusApp([[${bundleId(appName)}]])`);
+}
+
+export type Direction = "left" | "right" | "up" | "down";
+
+export function toFocusWindow(direction: Direction) {
+  return toHammerspoon(`focusWindow("${direction}")`);
+}
+
+export function toFocusMonitor(which: "next" | "previous") {
+  return toHammerspoon(`focusMonitor("${which}")`);
 }
 
 export function mapToLink(key: FromKeyParam, link: string, alias = "") {
