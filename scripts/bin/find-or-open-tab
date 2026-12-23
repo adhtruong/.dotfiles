@@ -26,34 +26,21 @@ function run(argv) {
     chrome.includeStandardAdditions = true;
 
     try {
-        const windows = chrome.windows();
+        // Fetch every title and URL in two Apple Events ([window][tab] arrays)
+        // rather than two per tab, which grows slow with many tabs open.
+        const titles = chrome.windows.tabs.title();
+        const urls = chrome.windows.tabs.url();
+        const matches = text => searchTerms.some(term => text.toLowerCase().includes(term));
 
-        // Search through all tabs
-        for (let windowIndex = 0; windowIndex < windows.length; windowIndex++) {
-            const win = windows[windowIndex];
-            const tabs = win.tabs();
-
-            for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
-                const tab = tabs[tabIndex];
-                const title = tab.title().toLowerCase();
-
-                // Check title first (faster)
-                const titleMatch = searchTerms.find(term => title.includes(term));
-                if (titleMatch) {
+        for (let windowIndex = 0; windowIndex < titles.length; windowIndex++) {
+            for (let tabIndex = 0; tabIndex < titles[windowIndex].length; tabIndex++) {
+                const title = titles[windowIndex][tabIndex];
+                if (matches(title) || matches(urls[windowIndex][tabIndex])) {
+                    const win = chrome.windows[windowIndex];
                     chrome.activate();
                     win.index = 1; // Bring window to front
                     win.activeTabIndex = tabIndex + 1; // AppleScript uses 1-based indexing
-                    return `Opening: ${tab.title()}`;
-                }
-
-                // Only check URL if title didn't match
-                const url = tab.url().toLowerCase();
-                const urlMatch = searchTerms.find(term => url.includes(term));
-                if (urlMatch) {
-                    chrome.activate();
-                    win.index = 1;
-                    win.activeTabIndex = tabIndex + 1;
-                    return `Opening: ${tab.title()}`;
+                    return `Opening: ${title}`;
                 }
             }
         }

@@ -2,24 +2,48 @@
 -- (Methods live on window/screen objects, not the module tables.)
 local directions = {
 	left = {
-		windowsToward = function(win, ...) return win:windowsToWest(...) end,
-		screenToward = function(screen) return screen:toWest() end,
-		isToward = function(point, origin) return point.x < origin.x - 1 end,
+		windowsToward = function(win, ...)
+			return win:windowsToWest(...)
+		end,
+		screenToward = function(screen)
+			return screen:toWest()
+		end,
+		isToward = function(point, origin)
+			return point.x < origin.x - 1
+		end,
 	},
 	right = {
-		windowsToward = function(win, ...) return win:windowsToEast(...) end,
-		screenToward = function(screen) return screen:toEast() end,
-		isToward = function(point, origin) return point.x > origin.x + 1 end,
+		windowsToward = function(win, ...)
+			return win:windowsToEast(...)
+		end,
+		screenToward = function(screen)
+			return screen:toEast()
+		end,
+		isToward = function(point, origin)
+			return point.x > origin.x + 1
+		end,
 	},
 	up = {
-		windowsToward = function(win, ...) return win:windowsToNorth(...) end,
-		screenToward = function(screen) return screen:toNorth() end,
-		isToward = function(point, origin) return point.y < origin.y - 1 end,
+		windowsToward = function(win, ...)
+			return win:windowsToNorth(...)
+		end,
+		screenToward = function(screen)
+			return screen:toNorth()
+		end,
+		isToward = function(point, origin)
+			return point.y < origin.y - 1
+		end,
 	},
 	down = {
-		windowsToward = function(win, ...) return win:windowsToSouth(...) end,
-		screenToward = function(screen) return screen:toSouth() end,
-		isToward = function(point, origin) return point.y > origin.y + 1 end,
+		windowsToward = function(win, ...)
+			return win:windowsToSouth(...)
+		end,
+		screenToward = function(screen)
+			return screen:toSouth()
+		end,
+		isToward = function(point, origin)
+			return point.y > origin.y + 1
+		end,
 	},
 }
 

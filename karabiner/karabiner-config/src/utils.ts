@@ -14,9 +14,11 @@ function toLink(link: string, alias = "") {
 }
 
 // Run Lua in Hammerspoon over IPC (~10ms; `open hammerspoon://` is ~50ms).
-// Lua must not contain single quotes.
+// -q: Hammerspoon sends every print() to each non-quiet hs client, and one that
+// died (e.g. timed out; pruned only every 60s) makes the print, and so the
+// command, fail. Quiet clients are skipped. Lua must not contain single quotes.
 function toHammerspoon(lua: string) {
-  return to$(`/opt/homebrew/bin/hs -c '${lua}'`);
+  return to$(`/opt/homebrew/bin/hs -q -c '${lua}'`);
 }
 
 // App name → bundle ID, resolved at build time. Bundle IDs are what end up in
