@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Sets Rex's dark theme to match Ghostty's Dark+ theme exactly.
 #
-# This can't live in pinned/com.superlogical.rex.json like the other app
-# preferences in this directory: the actual color data for a custom theme
+# This can't live in defaults.toml like the other app preferences: the actual color data for a custom theme
 # is stored in Workspace.customThemes as a large binary blob (not a scalar
-# manage-pinned.py can represent), and Workspace.darkThemeID is just a
+# defaults.toml can represent), and Workspace.darkThemeID is just a
 # reference into it -- pinning the ID alone would point at a theme that
 # doesn't exist on a fresh machine. Re-importing from the canonical Ghostty
 # theme file is also more robust than trying to snapshot Rex's internal

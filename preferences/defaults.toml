@@ -1,0 +1,132 @@
+# macOS defaults, applied by `mise bootstrap` (included from mise.toml).
+# Check: mise bootstrap macos defaults status
+
+[bootstrap.settings.macos.defaults."com.apple.dock"]
+autohide = true
+orientation = "bottom"
+show-recents = false
+tilesize = 72.0
+wvous-br-corner = 14
+
+[bootstrap.settings.macos.defaults."com.apple.screencapture"]
+location = "~/Desktop/Capture"
+target = "file"
+
+[bootstrap.settings.macos.defaults."com.knollsoft.Rectangle"]
+SUEnableAutomaticChecks = false
+allowAnyShortcut = "1"
+alternateDefaultShortcuts = true
+bottomHalf = { keyCode = 38, modifierFlags = 1835008 }
+landscapeSnapAreas = "null"
+launchOnLogin = "1"
+leftHalf = { keyCode = 4, modifierFlags = 1835008 }
+maximize = { keyCode = 36, modifierFlags = 1835008 }
+portraitSnapAreas = "null"
+rightHalf = { keyCode = 37, modifierFlags = 1835008 }
+subsequentExecutionMode = "0"
+todo = "2"
+todoApplication = "md.obsidian"
+todoMode = "0"
+topHalf = { keyCode = 40, modifierFlags = 1835008 }
+
+[bootstrap.settings.macos.defaults."com.lwouis.alt-tab-macos"]
+blacklist = '[{"bundleIdentifier":"com.McAfee.McAfeeSafariHost","hide":"1","ignore":"0"},{"hide":"2","bundleIdentifier":"com.apple.finder","ignore":"0"},{"hide":"0","ignore":"2","bundleIdentifier":"com.microsoft.rdc.macos"},{"ignore":"2","hide":"0","bundleIdentifier":"com.teamviewer.TeamViewer"},{"bundleIdentifier":"org.virtualbox.app.VirtualBoxVM","hide":"0","ignore":"2"},{"hide":"0","ignore":"2","bundleIdentifier":"com.parallels."},{"ignore":"2","hide":"0","bundleIdentifier":"com.citrix.XenAppViewer"},{"ignore":"2","hide":"0","bundleIdentifier":"com.citrix.receiver.icaviewer.mac"},{"bundleIdentifier":"com.nicesoftware.dcvviewer","hide":"0","ignore":"2"},{"hide":"0","ignore":"2","bundleIdentifier":"com.vmware.fusion"},{"hide":"0","ignore":"2","bundleIdentifier":"com.apple.ScreenSharing"},{"bundleIdentifier":"com.utmapp.UTM","hide":"0","ignore":"2"}]'
+holdShortcut = "⌘"
+holdShortcut2 = "⌘"
+holdShortcut3 = "⌃⌥⌘"
+nextWindowShortcut3 = "N"
+updatePolicy = "1"
+
+[bootstrap.settings.macos.defaults."com.microsoft.VSCode"]
+ApplePressAndHoldEnabled = false
+AppleTextDirection = true
+NSForceRightToLeftWritingDirection = false
+
+[bootstrap.settings.macos.defaults."com.vorssaint.utils"]
+appVolumesArePositions = true
+batteryLimitPercent = 10
+clipboardAutoClearDelaySeconds = 20
+clipboardHistoryEnabled = true
+clipboardHistoryLimit = 50
+clipboardHistoryMenuBarPreviewLength = 20
+defaultDurationMinutes = 0
+"featureAvailable.appUpdates" = false
+"featureAvailable.autoQuit" = false
+"featureAvailable.brightness" = false
+"featureAvailable.cameraPreview" = false
+"featureAvailable.cleaner" = false
+"featureAvailable.cleaningMode" = false
+"featureAvailable.clipboardHistory" = true
+"featureAvailable.colorPicker" = false
+"featureAvailable.commandBar" = false
+"featureAvailable.diskImageInstaller" = false
+"featureAvailable.dockClick" = false
+"featureAvailable.dockPreview" = false
+"featureAvailable.extraBrightness" = false
+"featureAvailable.fanControl" = false
+"featureAvailable.finderCutPaste" = true
+"featureAvailable.finderRename" = false
+"featureAvailable.focusFollowsMouse" = false
+"featureAvailable.homebrew" = false
+"featureAvailable.keepAwake" = true
+"featureAvailable.keyboardDebounce" = false
+"featureAvailable.mediaTools" = false
+"featureAvailable.micMute" = false
+"featureAvailable.middleClick" = false
+"featureAvailable.mixer" = true
+"featureAvailable.monitorCPU" = true
+"featureAvailable.monitorDisk" = true
+"featureAvailable.monitorGPU" = true
+"featureAvailable.monitorMemory" = true
+"featureAvailable.monitorNetwork" = true
+"featureAvailable.monitorPower" = true
+"featureAvailable.mouseButtonShortcuts" = false
+"featureAvailable.mouseNavigation" = false
+"featureAvailable.musicBlock" = false
+"featureAvailable.pastePlain" = false
+"featureAvailable.quickLauncher" = false
+"featureAvailable.quickToggles" = false
+"featureAvailable.radialMenu" = false
+"featureAvailable.scratchpad" = true
+"featureAvailable.screenOCR" = false
+"featureAvailable.screenRecorder" = false
+"featureAvailable.screenshot" = false
+"featureAvailable.scrollInverter" = false
+"featureAvailable.shelf" = true
+"featureAvailable.smoothScroll" = false
+"featureAvailable.soundOutputSwitcher" = false
+"featureAvailable.superKey" = false
+"featureAvailable.switcher" = true
+"featureAvailable.textSnippets" = false
+"featureAvailable.uninstaller" = false
+"featureAvailable.urlCleaner" = true
+"featureAvailable.windowLayout" = false
+"featureAvailable.windowMaximizer" = false
+keepAwakeActiveIcon = "vorssaint"
+keepAwakeIconTint = "orange"
+keepAwakeMouseJiggleIntervalMinutes = 5
+launchAtLoginWanted = true
+menuBarMetricAppearance = "values"
+mixerHeadphonesDisconnectSilenceAllowed = true
+monitorAlertBatteryPercent = 15
+monitorAlertBatteryTemperatureThreshold = 40
+monitorAlertCPUTemperatureThreshold = 90
+monitorAlertCPUThreshold = 90
+monitorAlertCooldownMinutes = 15
+monitorAlertDiskFreePercent = 10
+monitorIntervalSeconds = 2
+monitorMemoryMetric = "used"
+monitorPwrPeripherals = false
+monitorPwrTemperature = true
+notchAgentsEnabled = true
+notchKeyboardLightControlHidden = true
+notchLiquidGlassEnabled = false
+notchScratchpadControlHidden = true
+notchSize = "spacious"
+scratchpadShortcutEnabled = true
+scrollInverterHorizontalEnabled = false
+shelfEnabled = false
+switcherAllWindowsShortcutEnabled = false
+switcherPreviewExcludedApps = []
+switcherPreviewSize = "normal"
+switcherTakeOverSystemShortcuts = true

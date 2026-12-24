@@ -1,7 +1,222 @@
+include = ["preferences/defaults.toml"]
+
+# Asked for by `mise bootstrap --prompt-vars` (the setup task) on a fresh
+# machine; the answer is saved to ~/.local/state/mise/vars.toml, outside the
+# repo, and never asked again. required (no default): every mise command
+# fails loudly until answered, rather than risk a silent, wrong git identity.
+[vars.git_email]
+prompt = "Git commit email"
+required = true
+
+[vars.git_name]
+prompt = "Git commit name"
+required = true
+
+[tools]
+# Pinned for the Karabiner build; doesn't affect node outside this repo.
+node = "24"
+
+[settings]
+# Dotfile history (`mise dot track`) isn't used; also hides it in `mise dot status`.
+history.enabled = false
+
+# Everyday commands. Pass extra flags through, e.g. `mise run apply --dry-run`.
+[tasks.setup]
+description = "Set up this Mac: Homebrew packages, links, defaults, tools, Karabiner"
+run = "mise bootstrap --prompt-vars"
+
+[tasks.apply]
+description = "Re-apply links, defaults and tools, skipping Homebrew (after a pull)"
+run = "mise bootstrap --skip packages"
+
+[tasks.check]
+description = "Check for drift in links, macOS defaults and Homebrew packages (read-only)"
+run = '''
+#!/usr/bin/env bash
+fail=0
+echo "== Links"
+mise dot status --missing || fail=1
+echo "== macOS defaults"
+out=$(mise bootstrap macos defaults status) || fail=1
+bad=$(awk '$NF != "set"' <<<"$out")
+if [ -n "$bad" ]; then echo "$bad"; fail=1; else echo "all $(grep -c . <<<"$out") set"; fi
+echo "== Homebrew"
+brew bundle check --no-upgrade --file=Brewfile || fail=1
+exit $fail
+'''
+
+# `check` only compares keys already in defaults.toml; this finds the rest. Many
+# are app state (window sizes, migration flags), so copy over only real settings.
+[tasks."defaults:untracked"]
+description = "List live app preferences missing from preferences/defaults.toml (read-only)"
+run = '''
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# ///
+import plistlib
+import subprocess
+import tomllib
+
+with open("preferences/defaults.toml", "rb") as f:
+    config = tomllib.load(f)
+
+for domain, tracked in config["bootstrap"]["settings"]["macos"]["defaults"].items():
+    result = subprocess.run(
+        ["defaults", "export", domain, "-"], capture_output=True, check=True
+    )
+    live = plistlib.loads(result.stdout)
+    missing = sorted(live.keys() - tracked.keys())
+    print(f"== {domain} ({len(missing)} untracked)")
+    for key in missing:
+        value = live[key]
+        text = f"<{len(value)} bytes>" if isinstance(value, bytes) else repr(value)
+        print(f"  {key} = {text if len(text) <= 80 else text[:77] + '...'}")
+'''
+
+[tasks.status]
+description = "Show dotfile status"
+run = "mise dot status"
+
+# Current is what's on disk (e.g. the Obsidian vault); desired is the repo.
+[tasks.diff]
+description = "Show what applying dotfiles would change"
+run = "mise dot diff"
+
+# The opposite of apply: copies edits made in place (e.g. Obsidian settings) into the repo.
+[tasks.import]
+description = "Copy changed copy-mode dotfiles back into the repo"
+run = "mise dot add --changed"
+
+[tasks."brew:dump"]
+description = "Rewrite Brewfile from installed packages (drops go/cargo/uv/npm entries)"
+run = [
+  "brew bundle dump --force --file=Brewfile",
+  "grep -vE '^#|^(go|cargo|uv|npm) ' Brewfile > Brewfile.tmp && mv Brewfile.tmp Brewfile",
+]
+
 [tasks.lint]
 description = "Run pre-commit hooks on all files"
 run = "prek run -a"
 
+[tasks."karabiner:deps"]
+description = "Install Karabiner config dependencies when the lock file changes"
+dir = "{{config_root}}/karabiner/karabiner-config"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci"
+
+# Skipped when nothing changed; rebuild anyway with `mise run --force karabiner`.
 [tasks.karabiner]
 description = "Build and restart Karabiner configuration"
-run = "cd karabiner/karabiner-config && npm ci && npm run build"
+dir = "{{config_root}}/karabiner/karabiner-config"
+depends = ["karabiner:deps"]
+sources = ["src/**/*.ts", "package-lock.json"]
+outputs = { auto = true }
+run = "npm run build"
+
+# Skipped when no Lua changed. The reload waits 0.2s so `hs` can get its reply
+# and disconnect first: reloading mid-call fails, and with no delay it crashed
+# Hammerspoon. The timer is kept in a global so Lua can't free it before it fires.
+[tasks."hammerspoon:reload"]
+description = "Reload Hammerspoon config"
+sources = ["hammerspoon/**/*.lua"]
+outputs = { auto = true }
+run = '''
+hs -q -c '_reloadTimer = hs.timer.doAfter(0.2, hs.reload)' >/dev/null ||
+  echo 'Hammerspoon not running; skipped reload'
+'''
+
+# Runs last, on every bootstrap. `karabiner` and `hammerspoon:reload` are above.
+[tasks.bootstrap]
+description = "Build Karabiner config, reload Hammerspoon and generate zsh completions"
+depends = ["karabiner", "hammerspoon:reload"]
+run = "./install"
+
+[bootstrap]
+# A name here with no [dotfile_groups.X] table below deploys from defaults:
+# root = the name, target = "~". A group below with its own table overrides
+# something (a custom target/mode/exclude, or an entries carve-out for one
+# or two paths); every other group deploys from defaults.
+#
+# Group vs. plain [dotfiles] entry below: group when most of a folder's
+# files should deploy and a new file added later is presumptively
+# deploy-worthy too (use entries/exclude to carve out the one or two paths
+# that need different handling); plain entry when a folder's normal shape
+# mixes deploy and non-deploy content and a new file is more likely
+# non-deploy than deploy (zsh is the only case of this). Not a line-count
+# call -- it's about what's the safe default for files that don't exist yet.
+dotfile_groups = [
+  "atuin",
+  "claude",
+  "cursor",
+  "ghostty",
+  "git",
+  "hammerspoon",
+  "karabiner",
+  "keybindings",
+  "lazygit",
+  "mise",
+  "nvim",
+  "obsidian",
+  "rex",
+  "sesh",
+  "starship",
+  "tmux",
+  # Cursor's settings/keybindings are symlinks to Code's within the repo
+  # (Cursor is a VS Code fork) -- one source, both apps, still mirrors
+  # both real paths 1:1; needs no table.
+  "vscode",
+  "yazi"
+]
+
+[bootstrap.hooks]
+# Homebrew keeps owning packages, casks and VS Code extensions.
+pre-packages = 'brew bundle --no-upgrade --file="{{config_root}}/Brewfile"'
+
+# tmux's plugin manager, which tmux.conf expects to find already cloned. It then
+# installs the other plugins: press prefix + I in tmux.
+[bootstrap.repos]
+"~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm" }
+
+# skills is ~500 files; keep it one folder symlink instead of the group's
+# default per-file walk. settings.json still deploys from defaults.
+[dotfile_groups.claude.entries]
+"~/.claude/skills" = { mode = "symlink" }
+
+# Per-machine secret, re-rendered every apply so it stays in sync whenever
+# `mise bootstrap --prompt-vars` updates git_email/git_name (see
+# [vars.git_email] above).
+[dotfile_groups.git.entries]
+"~/.gitconfig_local" = { source = ".gitconfig_local.template", mode = "template" }
+
+# Only the LaunchAgent plist deploys; karabiner-config is the build toolchain.
+[dotfile_groups.karabiner]
+exclude = ["karabiner-config"]
+
+# One folder symlink, not the group's default per-file walk (bare
+# defaults would turn this into one symlink per file inside nvim/).
+[dotfile_groups.nvim.entries]
+"~/.config/nvim" = { mode = "symlink" }
+
+# Copied into the vault. Target falls back to
+# OBSIDIAN_VAULT, exported by ~/.zshrc.local; skipped entirely if unset.
+# Copy vault edits back with `mise dot add --changed`.
+[dotfile_groups.obsidian]
+target = "{{ env.OBSIDIAN_VAULT | default(value='') }}"
+mode = "copy"
+
+# Links into $HOME, relative to this file. Whole
+# folders link as one symlink, everything else links per file (since apps
+# write their own files alongside the config), except ~/.zshrc.local below,
+# which copies a seed once instead of symlinking a shared secret.
+[dotfiles]
+"~/.zprofile" = "zsh/.zprofile"
+"~/.zsh_plugins.txt" = "zsh/.zsh_plugins.txt"
+"~/.zshenv" = "zsh/.zshenv"
+"~/.zshrc" = "zsh/.zshrc"
+# Per-machine secret (OBSIDIAN_VAULT, used by the obsidian group's target);
+# seeded from the committed placeholder once, then left alone forever --
+# a plain entry since zsh isn't a group.
+"~/.zshrc.local" = { source = "zsh/.zshrc.local.template", mode = "copy", create_if_missing = true }
+"~/bin" = "scripts/bin"
