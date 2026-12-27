@@ -149,7 +149,6 @@ run = "./install"
 dotfile_groups = [
   "atuin",
   "claude",
-  "cursor",
   "ghostty",
   "git",
   "hammerspoon",
@@ -163,11 +162,8 @@ dotfile_groups = [
   "sesh",
   "starship",
   "tmux",
-  # Cursor's settings/keybindings are symlinks to Code's within the repo
-  # (Cursor is a VS Code fork) -- one source, both apps, still mirrors
-  # both real paths 1:1; needs no table.
   "vscode",
-  "yazi"
+  "yazi",
 ]
 
 [bootstrap.hooks]

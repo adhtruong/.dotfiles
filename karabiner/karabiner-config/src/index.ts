@@ -14,10 +14,8 @@ import { createVimLayer } from "./vim-layer";
 const applicationManipulators = [
   map("h").to(toFocusApp("Obsidian")),
   map("j").to(toFocusApp("Google Chrome")),
-  doubleTap("k").to(toFocusApp("Rex")).singleTap(toFocusApp("Ghostty")),
-  doubleTap("l")
-    .to(toFocusApp("Cursor"))
-    .singleTap(toFocusApp("Visual Studio Code")),
+  doubleTap("k").to(toFocusApp("Ghostty")).singleTap(toFocusApp("Rex")),
+  map("l").to(toFocusApp("Visual Studio Code")),
   map(";").to(toFocusApp("Slack")),
 
   map("o").toAfterKeyUp([
@@ -165,11 +163,6 @@ const rules = [
     map("o", "left_control").to("[", "left_command"),
     map("i", "left_control").to("]", "left_command"),
   ]),
-
-  rule(
-    "Chrome: improve new tab vimium behaviour",
-    ifApp("Chrome")
-  ).manipulators([map("t", "command").to([{ key_code: "t" }])]),
 
   rule("Disable hide and minimise").manipulators([
     map("m", "command").toNone(),

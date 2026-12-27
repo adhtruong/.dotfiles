@@ -157,7 +157,6 @@ bindkey -s '^G' 'lazygit\n'
 
 # Required for project level session set up
 alias code='env -u TMUX -u VIRTUAL_ENV code'
-alias cursor='env -u TMUX -u VIRTUAL_ENV cursor'
 
 # Set up fzf key bindings and fuzzy completion
 # Disable ctrl+r (handled by Atuin), disable alt+c (not used)
