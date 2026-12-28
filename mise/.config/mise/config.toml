@@ -1,0 +1,9 @@
+[settings]
+experimental = true
+python.uv_venv_auto = "source"
+
+# Global CLI tools, installed by `mise run setup` / `mise run apply`.
+[tools]
+prek = "latest"
+ruff = "latest"
+ty = "latest"

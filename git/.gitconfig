@@ -41,3 +41,11 @@ insteadOf = https://github.com/
 	autoSquash = true
 	autoStash = true
 	updateRefs = true
+
+# From https://blog.gitbutler.com/how-git-core-devs-configure-git
+[branch]
+	sort = -committerdate  # recent branches first
+[tag]
+	sort = version:refname # v1.10 after v1.9
+[rerere]
+	enabled = true         # remember how conflicts were resolved

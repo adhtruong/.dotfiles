@@ -95,6 +95,24 @@ run = [
   "grep -vE '^#|^(go|cargo|uv|npm) ' Brewfile > Brewfile.tmp && mv Brewfile.tmp Brewfile",
 ]
 
+# Rex can't set these in init.lua yet, so send them to the running app. Not part
+# of setup: Rex must be open, and importing also selects the theme, overriding
+# any other choice. Padding is in points, opacity in percent. List more: rex -C <client> actions
+# Theme from https://github.com/mbadolato/iTerm2-Color-Schemes (ghostty/Dark+)
+[tasks.rex-settings]
+description = "Apply the Dark+ theme and settings to Rex (Rex must be running)"
+run = [
+  'rex do client.theme.import path="$PWD/preferences/themes/Dark+"',
+  "rex do client.setting.interface.pane_padding.horizontal value=8",
+  "rex do client.setting.interface.pane_padding.vertical value=8",
+  "rex do client.setting.interface.panes.density value=compact",
+  "rex do client.setting.interface.inactive_panes.content_opacity value=70",
+  "rex do client.setting.interface.inactive_panes.surface_opacity value=70",
+  "rex do client.setting.interface.appearance.tint value=true",
+  "rex do client.setting.interface.tabs.color value=never",
+  "rex do client.setting.terminal.keyboard.sequence_hints value=false",
+]
+
 [tasks.lint]
 description = "Run pre-commit hooks on all files"
 run = "prek run -a"

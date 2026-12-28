@@ -25,7 +25,7 @@ Setup asks for your git name and email. Then:
 - Set `OBSIDIAN_VAULT` in `~/.zshrc.local`, open a new shell and run
   `mise run apply` to copy the Obsidian settings into the vault.
 - In tmux, press prefix + `I` to install the plugins.
-- With Rex running, run `./preferences/rex-theme.sh` to set its theme.
+- With Rex running, run `mise run rex-settings` to set its theme and settings.
 
 ## Everyday commands
 
